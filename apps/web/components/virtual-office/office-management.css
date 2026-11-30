@@ -121,6 +121,22 @@
 .vo-attendance-report {
   container-type: inline-size;
 }
+.vo-work-setup-timeline {
+  min-width: 210px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.vo-work-setup-timeline li + li {
+  border-top: 1px solid var(--vo-border);
+  margin-top: 8px;
+  padding-top: 8px;
+}
+.vo-work-setup-timeline span {
+  display: block;
+  color: var(--vo-muted);
+  font-variant-numeric: tabular-nums;
+}
 .vo-report-filters {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));

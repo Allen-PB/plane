@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { expect, it, vi } from "vitest";
 import type { AttendanceReport, OfficeState } from "../../services/virtual-office.service";
@@ -96,4 +96,36 @@ it("paginates only the display and keeps exports bound to all snapshot rows", as
   expect(screen.getByText("Employee 52")).toBeTruthy();
   expect(screen.queryByText("Employee 0")).toBeNull();
   expect(screen.getByRole("button", { name: "Download PDF · all 53 sessions" })).toBeTruthy();
+});
+
+it("shows each work setup with its frozen Manila interval and removes the timeline after a role change", async () => {
+  const column = "Work setup timeline (Asia/Manila)";
+  const overnight = "2026-11-01 23:00:00 – 2026-11-02 01:00:00";
+  const morning = "2026-11-02 01:00:00 – 2026-11-02 10:00:00";
+  vi.spyOn(service, "createAttendanceReport").mockResolvedValue({
+    ...report,
+    columns: [...report.columns, ["work_setup_timeline", column]],
+    rows: [
+      {
+        ...report.rows[0],
+        work_setup_timeline: `${overnight} — WFH · Mobile only\n${morning} — Official business (in progress)`,
+      },
+      { ...report.rows[1], work_setup_timeline: "Not included in this saved report." },
+    ],
+  });
+  const { rerender } = render(
+    <AttendanceReportPanel office={{ ...office, me: { ...office.me, role: "super_admin" } }} />
+  );
+  await userEvent.click(screen.getByRole("button", { name: "Generate report" }));
+  expect(await screen.findByRole("columnheader", { name: column })).toBeTruthy();
+  const entries = within(screen.getByRole("list", { name: "Work setup periods" })).getAllByRole("listitem");
+  expect(entries.map((entry) => entry.querySelector("strong")?.textContent)).toEqual([
+    "WFH · Mobile only",
+    "Official business (in progress)",
+  ]);
+  expect(entries.map((entry) => entry.querySelector("span")?.textContent)).toEqual([overnight, morning]);
+  expect(screen.getByText("Not included in this saved report.")).toBeTruthy();
+  rerender(<AttendanceReportPanel office={office} />);
+  expect(screen.queryByRole("columnheader", { name: column })).toBeNull();
+  expect(screen.queryByText("WFH · Mobile only")).toBeNull();
 });
