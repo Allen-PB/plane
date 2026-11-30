@@ -13,7 +13,15 @@ const fonts = vi.hoisted(() => ({
 vi.mock("@/app/assets/fonts/inter/regular.ttf?url", () => ({ default: fonts.regular }));
 vi.mock("@/app/assets/fonts/inter/bold.ttf?url", () => ({ default: fonts.bold }));
 
-it("renders a multipage PDF from every snapshot row, with Unicode and long reasons", async () => {
+const clock = (minute: number) =>
+  `${String(9 + Math.floor(minute / 60)).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}:00`;
+
+it("renders a multipage PDF from every snapshot row, with Unicode and long reasons and timelines", async () => {
+  const longTimeline = Array.from(
+    { length: 75 },
+    (_, minute) =>
+      `2026-11-02 ${clock(minute)} – 2026-11-02 ${clock(minute + 1)} — ${minute % 2 ? "Official business" : "WFH · PC + mobile"}`
+  ).join("\n");
   const report: AttendanceReport = {
     id: "pdf-qa-synthetic",
     filters: { start_date: "2026-11-01", end_date: "2026-11-02" },
@@ -23,6 +31,7 @@ it("renders a multipage PDF from every snapshot row, with Unicode and long reaso
     columns: [
       ["attendance_date", "Attendance date"],
       ["employee_name", "Employee"],
+      ["work_setup_timeline", "Work setup timeline (Asia/Manila)"],
       ["email", "Email"],
       ["department", "Department"],
       ["position", "Job role"],
@@ -44,6 +53,7 @@ it("renders a multipage PDF from every snapshot row, with Unicode and long reaso
     rows: Array.from({ length: 53 }, (_, index) => ({
       id: index,
       employee_name: `José Niño ${index + 1}`,
+      work_setup_timeline: index === 0 ? longTimeline : "Not recorded",
       position: "Senior Engineer ".repeat(18),
       email: "",
       department: "Development",

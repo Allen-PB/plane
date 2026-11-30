@@ -26,6 +26,8 @@ const styles = StyleSheet.create({
 });
 
 export function AttendancePDF({ report }: { report: AttendanceReport }) {
+  const timelineColumn = report.columns.find(([key]) => key === "work_setup_timeline");
+  const fields = report.columns.filter(([key]) => key !== "work_setup_timeline");
   return (
     <Document title="PathBuilder attendance" author="PathBuilder Sync">
       <Page size="A4" style={styles.page}>
@@ -44,12 +46,12 @@ export function AttendancePDF({ report }: { report: AttendanceReport }) {
         </View>
         {report.rows.length === 0 && <Text>No attendance records match these filters.</Text>}
         {report.rows.map((row, index) => (
-          <View key={row.id} style={styles.record} wrap={false}>
+          <View key={row.id} style={styles.record} wrap={Boolean(timelineColumn)}>
             <Text style={styles.name} minPresenceAhead={40}>
               {index + 1}. {row.employee_name || "Legacy record"} · {row.attendance_date}
             </Text>
             <View style={styles.fields}>
-              {report.columns.map(([key, title]) => {
+              {fields.map(([key, title]) => {
                 const value = row[key];
                 const formatted =
                   value === null || value === undefined || value === ""
@@ -71,6 +73,14 @@ export function AttendancePDF({ report }: { report: AttendanceReport }) {
                 );
               })}
             </View>
+            {timelineColumn && (
+              <View>
+                <Text style={styles.label} minPresenceAhead={16}>
+                  {timelineColumn[1]}
+                </Text>
+                <Text>{row.work_setup_timeline || "—"}</Text>
+              </View>
+            )}
           </View>
         ))}
         <Text

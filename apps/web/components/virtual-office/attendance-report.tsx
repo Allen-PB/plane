@@ -11,6 +11,21 @@ export function reportValue(value: AttendanceRow[keyof AttendanceRow]): string {
   return String(value);
 }
 
+function WorkSetupTimeline({ value }: { value?: string }) {
+  if (!value?.includes(" — ")) return <>{reportValue(value)}</>;
+
+  return (
+    <ol className="vo-work-setup-timeline" aria-label="Work setup periods">
+      {Array.from(value.matchAll(/^(.+) — (.+)$/gm), (period) => (
+        <li key={period.index}>
+          <strong>{period[2]}</strong>
+          <span>{period[1]}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 export function AttendanceReportPanel({
   office,
   members = office.members,
@@ -27,6 +42,7 @@ export function AttendanceReportPanel({
   const [page, setPage] = useState(0);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const columns = report?.columns.filter(([key]) => key !== "work_setup_timeline" || office.me.role === "super_admin");
   async function generate() {
     setBusy(true);
     setMessage("");
@@ -154,7 +170,7 @@ export function AttendanceReportPanel({
                 <table>
                   <thead>
                     <tr>
-                      {report.columns.map(([key, title]) => (
+                      {columns?.map(([key, title]) => (
                         <th key={key} scope="col">
                           {title}
                         </th>
@@ -164,8 +180,14 @@ export function AttendanceReportPanel({
                   <tbody>
                     {report.rows.slice(page * 50, (page + 1) * 50).map((row) => (
                       <tr key={row.id}>
-                        {report.columns.map(([key]) => (
-                          <td key={key}>{reportValue(row[key])}</td>
+                        {columns?.map(([key]) => (
+                          <td key={key}>
+                            {key === "work_setup_timeline" ? (
+                              <WorkSetupTimeline value={row.work_setup_timeline} />
+                            ) : (
+                              reportValue(row[key])
+                            )}
+                          </td>
                         ))}
                       </tr>
                     ))}

@@ -133,6 +133,7 @@ export type AttendanceSession = {
 export type AttendanceFilters = { start_date: string; end_date: string; member_id?: string; department_id?: number };
 export type AttendanceRow = AttendanceSession & {
   employee_name: string;
+  work_setup_timeline?: string;
   email: string;
   department: string;
   position: string;
